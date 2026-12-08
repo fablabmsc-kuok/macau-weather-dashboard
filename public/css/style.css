@@ -522,6 +522,22 @@ option { background: #101830; color: #fff; }
 .footer { margin-top: 26px; text-align: center; font-size: .8rem; color: var(--faint); line-height: 1.8; }
 .footer p { margin: 0; }
 .footer .fine { font-size: .74rem; opacity: .85; }
+.footer-brand { margin-top: 16px; display: flex; justify-content: center; }
+.fablab-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 10px 20px; border-radius: 16px;
+  background: linear-gradient(140deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03));
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .12);
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.fablab-badge:hover {
+  text-decoration: none; transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .28), 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.fablab-badge img { display: block; height: 54px; width: auto; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .35)); }
 
 /* ---------- 提示框 ---------- */
 .tooltip {
