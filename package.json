@@ -1,0 +1,14 @@
+{
+  "name": "macau-weather-dashboard",
+  "version": "1.0.0",
+  "description": "澳門天氣儀表板 — 使用澳門地球物理氣象局 (data.gov.mo) 開放數據的互動式天氣應用",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/js/app.js && node --check public/js/data.js && node --check public/js/theme.js && node --check public/js/scene.js && node --check public/js/icons.js && node --check public/js/charts.js && node --check public/js/map.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

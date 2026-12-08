@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-Hant-MO">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0a4f96" />
+  <title>澳門天氣 · MACAU WX</title>
+  <meta name="description" content="以澳門地球物理氣象局開放數據製作的互動天氣儀表板：實時氣溫、濕度、風向、紫外線、九天天氣預報。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='24' cy='24' r='10' fill='%23ffd54f'/%3E%3Cpath d='M18 48h30a11 11 0 0 0 1-22a15 15 0 0 0-28.5-4a10 10 0 0 0-2.5 26z' fill='%237ff3ff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-phase="day" data-wx="cloudy">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="hud-overlay" aria-hidden="true"></div>
+
+  <div class="app">
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <h1>澳門天氣 <span class="en">MACAU · WX</span></h1>
+          <p id="dateline" class="dateline">--</p>
+        </div>
+      </div>
+      <div class="clock" id="clock" aria-label="澳門時間">--:--:--</div>
+      <div class="top-actions">
+        <span class="status"><i id="statusDot" class="dot loading"></i><span id="updated">載入中…</span></span>
+        <button id="themeBtn" class="btn-icon" title="主題預覽" aria-expanded="false" aria-controls="themePanel">
+          <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c.8 0 1.5-.7 1.5-1.5 0-.4-.1-.7-.4-1-.2-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="currentColor"/></svg>
+        </button>
+        <button id="refreshBtn" class="btn-icon" title="重新整理">
+          <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="themePanel" class="theme-panel glass" hidden>
+      <span class="tp-title">主題預覽</span>
+      <label>時段
+        <select id="phaseSel">
+          <option value="auto">自動（實時）</option>
+          <option value="dawn">清晨</option>
+          <option value="day">日間</option>
+          <option value="dusk">黃昏</option>
+          <option value="night">夜間</option>
+        </select>
+      </label>
+      <label>天氣
+        <select id="kindSel">
+          <option value="auto">自動（實時）</option>
+          <option value="clear">天晴</option>
+          <option value="partly">部分時間有陽光</option>
+          <option value="cloudy">多雲</option>
+          <option value="overcast">密雲</option>
+          <option value="fog">有霧</option>
+          <option value="rain">有雨</option>
+          <option value="thunder">雷暴</option>
+        </select>
+      </label>
+      <button id="resetTheme" class="btn-text">還原實時</button>
+    </div>
+
+    <section id="warnings" class="warnings" aria-live="polite"></section>
+
+    <main class="grid">
+      <!-- 實時天氣 -->
+      <section class="hero glass card" aria-labelledby="heroTitle">
+        <div class="hero-head">
+          <h2 id="heroTitle">實時天氣 <span class="en">NOW</span></h2>
+          <span class="obs" id="obsTime"></span>
+        </div>
+        <label class="loc"><span id="pinIcon"></span><select id="stationSel" aria-label="選擇氣象站"><option value="brief">澳門（實時簡報）</option></select></label>
+        <div class="hero-main">
+          <div class="hero-icon" id="heroIcon"></div>
+          <div class="hero-temp">
+            <div class="temp-big" id="heroTemp">--<sup>°C</sup></div>
+            <div class="cond" id="heroCond">載入中…</div>
+            <div class="feels" id="heroFeels"></div>
+          </div>
+        </div>
+        <div class="hero-chips" id="heroChips"></div>
+        <p class="hero-desc" id="heroDesc"></p>
+        <div class="hero-phase" id="heroPhase"></div>
+      </section>
+
+      <!-- 指標 -->
+      <section class="metrics" id="metrics" aria-label="天氣指標"></section>
+
+      <!-- 澳門氣象空間地圖 · OpenFreeMap -->
+      <section class="wxmap-card glass card" id="wxmapCard" aria-labelledby="mapTitle">
+        <div class="card-head">
+          <h2 id="mapTitle">澳門氣象空間地圖 <span class="en">MACAU WX MAP · OPENFREEMAP</span></h2>
+          <span class="sub" id="mapStatus">OpenFreeMap 載入中…</span>
+        </div>
+
+        <div class="map-toolbar">
+          <div class="seg-group" id="mapLayers" role="tablist" aria-label="氣象圖象化圖層">
+            <button type="button" class="seg-btn active" data-layer="temp" role="tab" aria-selected="true">氣溫分佈</button>
+            <button type="button" class="seg-btn" data-layer="humidity" role="tab" aria-selected="false">相對濕度</button>
+            <button type="button" class="seg-btn" data-layer="wind" role="tab" aria-selected="false">風場及陣風</button>
+            <button type="button" class="seg-btn" data-layer="rain" role="tab" aria-selected="false">累積雨量</button>
+            <button type="button" class="seg-btn" data-layer="pressure" role="tab" aria-selected="false">海平面氣壓</button>
+          </div>
+
+          <div class="map-controls">
+            <div class="seg-group compact" id="mapZones" aria-label="快速跳轉區域">
+              <button type="button" class="seg-btn active" data-zone="all">全澳</button>
+              <button type="button" class="seg-btn" data-zone="peninsula">半島</button>
+              <button type="button" class="seg-btn" data-zone="taipa">氹仔</button>
+              <button type="button" class="seg-btn" data-zone="coloane">路環·澳大</button>
+              <button type="button" class="seg-btn" data-zone="bridges">跨海大橋</button>
+            </div>
+
+            <div class="map-toggles">
+              <button type="button" id="locateBtn" class="pill-btn loc-btn" aria-pressed="false" title="取得您目前的位置並顯示所在地天氣">
+                <svg class="mini" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z" fill="currentColor"/></svg>
+                <span id="locateBtnText">我的位置</span>
+              </button>
+              <button type="button" id="pickLocBtn" class="pill-btn" aria-pressed="false" title="於地圖上手動點選位置">點圖定位</button>
+              <button type="button" id="toggleHeatmap" class="pill-btn on" aria-pressed="true">熱力場</button>
+              <button type="button" id="toggleWind" class="pill-btn on" aria-pressed="true">風場流線</button>
+              <button type="button" id="toggle3D" class="pill-btn on" aria-pressed="true">3D 建築</button>
+              <select id="mapStyleSel" aria-label="OpenFreeMap 底圖樣式">
+                <option value="auto">底圖：隨天氣自動</option>
+                <option value="fiord">底圖：深海 Fiord</option>
+                <option value="dark">底圖：暗夜 Dark</option>
+                <option value="liberty">底圖：日間 Liberty</option>
+                <option value="positron">底圖：極簡 Positron</option>
+              </select>
+              <button type="button" id="toggleExpand" class="pill-btn" aria-pressed="false">放大地圖</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="wxmap-layout">
+          <div class="wxmap-stage">
+            <div id="wxMap" class="wxmap-canvas" role="application" aria-label="澳門氣象互動地圖"></div>
+            <canvas id="windCanvas" class="wind-canvas" aria-hidden="true"></canvas>
+            <div id="mapLegend" class="map-legend"></div>
+            <div id="pickHint" class="pick-hint" hidden>請在地圖上點選您所在的位置（按 Esc 取消）</div>
+          </div>
+          <aside class="map-detail" id="mapDetail" aria-live="polite"></aside>
+        </div>
+      </section>
+
+      <!-- 九天預報 -->
+      <section class="forecast glass card" aria-labelledby="fcTitle">
+        <div class="card-head">
+          <h2 id="fcTitle">九天天氣預報 <span class="en">9-DAY FORECAST</span></h2>
+          <span class="sub" id="fcIssued"></span>
+        </div>
+        <div class="day-strip" id="dayStrip" role="list"></div>
+        <div class="chart" id="tempChart"></div>
+        <div class="day-detail" id="dayDetail"></div>
+      </section>
+
+      <!-- 24 小時 -->
+      <section class="hourly glass card" aria-labelledby="hrTitle">
+        <div class="card-head">
+          <h2 id="hrTitle">未來 24 小時趨勢 <span class="en">HOURLY</span></h2>
+          <span class="sub">模型參考 · Open-Meteo</span>
+        </div>
+        <div class="chart" id="hourlyChart"></div>
+      </section>
+
+      <!-- 概況 -->
+      <section class="outlook glass card" aria-labelledby="olTitle">
+        <div class="card-head">
+          <h2 id="olTitle">天氣概況 <span class="en">OUTLOOK</span></h2>
+          <span class="sub" id="olIssued"></span>
+        </div>
+        <div id="outlook"></div>
+      </section>
+
+      <!-- 各區 -->
+      <section class="stations glass card" aria-labelledby="stTitle">
+        <div class="card-head">
+          <h2 id="stTitle">各區實況 <span class="en">STATIONS</span></h2>
+          <span class="sub">點選氣象站以切換實時資料</span>
+        </div>
+        <div class="station-grid">
+          <div id="stationList" class="station-list"></div>
+          <div>
+            <h3 class="mini-title">橋樑風況</h3>
+            <div id="bridgeList" class="bridge-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>資料來源：<a href="https://data.gov.mo" target="_blank" rel="noopener">澳門特別行政區政府數據開放平台 data.gov.mo</a> ·
+        <a href="https://www.smg.gov.mo" target="_blank" rel="noopener">澳門特別行政區政府地球物理氣象局</a> ·
+        地圖圖磚：<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>（OpenStreetMap）</p>
+      <p class="fine">第 8–9 天延伸預報及逐時趨勢為 <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> 數值模型參考，並非氣象局官方預報。如遇惡劣天氣，請以氣象局公佈為準。</p>
+    </footer>
+  </div>
+
+  <div id="tooltip" class="tooltip" role="tooltip"></div>
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
